@@ -1,0 +1,5 @@
+INITIAL (The Bathroom): room=32, bank=3, room_ptr=0x823C
+AFTER 1st A: room=31, bank=3
+AFTER 2nd A: room=30, bank=3
+AFTER 3rd A (room 29): room=29, bank=3
+AFTER Q (room 30): room=30, bank=3

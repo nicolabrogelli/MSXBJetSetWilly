@@ -1,0 +1,13 @@
+=== SPRITE ATTRIBUTE TABLE (0x1B00) ===
+Sprite  0: Y= 55, X=104, Pattern= 0, Color=15
+Sprite  1: Y= 55, X=136, Pattern=32, Color=10
+Sprite  2: Y=213, X=  0, Pattern= 8, Color=15
+Sprite  3: Y=213, X=  0, Pattern=12, Color=15
+Sprite  4: Y=213, X=  0, Pattern=16, Color=15
+Sprite  5: Y=213, X=  0, Pattern=20, Color=15
+Sprite  6: Y=213, X=  0, Pattern=24, Color=15
+Sprite  7: Y=213, X=  0, Pattern=28, Color=15
+Sprite  8: Y=213, X=  0, Pattern=32, Color=15
+Sprite  9: Y=213, X=  0, Pattern=36, Color=15
+Sprite 10: Y=213, X=  0, Pattern=40, Color=15
+Sprite 11: Y=213, X=  0, Pattern=44, Color=15

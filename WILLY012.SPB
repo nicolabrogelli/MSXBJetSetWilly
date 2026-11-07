@@ -1,0 +1,230 @@
+' WILLY012.SPB - Segment 12: Title Screen, Player Death and Monty Python Game Over
+' Displays splash screen, handles respawns, and executes the Monty Python Giant Foot sequence
+
+SUB ptc(x, y, s$, col)
+ fnt = PEEK(4) + PEEK(5) * 256
+ FOR i = 1 TO LEN(s$)
+  c = ASC(MID$(s$, i, 1))
+  cur_col = x + i - 1
+  v_off = y * 256 + cur_col * 8
+  VCOPY fnt + c * 8, v_off, 8
+  VFILL 8192 + v_off, 8, col
+ NEXT i
+END SUB
+
+SUB show_title
+ SHARED gs, pp
+
+ ' Set border to Light Blue (MSX color 5)
+ COLOR 15, 1, 5
+
+ ' Hide all hardware sprites
+ FOR i = 0 TO 31 : PUT SPRITE i : NEXT i
+
+ ' Clear PGT (0..6143) and PCT (8192..14335)
+ VFILL 0, 6144, 0
+ VFILL 8192, 6144, 17
+
+ ' Set linear PNT table (0..255 for each bank of 8 rows)
+ FOR b = 0 TO 2
+  FOR i = 0 TO 255
+   VPOKE 6144 + b * 256 + i, i
+  NEXT i
+ NEXT b
+
+ ' Print title screen text with exact original colors
+ CALL ptc(9, 1, "WAKE UP WILLY", 161)
+ CALL ptc(7, 3, "THE MSX ADVENTURE", 113)
+ CALL ptc(2, 4, "----------------------------", 81)
+
+ ' Load Maria (VecchiaSprite) at pattern 8 in SPT and place at (136, 56) with Yellow (10)
+ SETBANK 4
+ VCOPY DATAWIN + 576, 14336 + 256, 32
+ PUT SPRITE 1, (136, 56), 10, 8
+
+ ' Load Willy preview sprite and place at (104, 56) with White (15)
+ SETBANK 4
+ IF gs(gSTY) = 0 THEN
+  woff = 0
+  sty$ = "< WILLY: STANDARD >"
+ ELSE
+  woff = 256
+  sty$ = "< WILLY: PYJAMAS  >"
+ END IF
+ VCOPY DATAWIN + woff, 14336, 256
+ PUT SPRITE 0, (104, 56), 15, 0
+
+ CALL ptc(2, 10, "COLLECT ALL ITEMS IN MANSION", 49)
+ CALL ptc(2, 12, "> > PRESS ENTER TO START < <", 177)
+ CALL ptc(6, 13, sty$, 241)
+ CALL ptc(2, 14, "----------------------------", 81)
+ CALL ptc(11, 15, "CONTROLS:", 241)
+ CALL ptc(5, 16, "ARROWS:MOVE SPACE:JUMP", 177)
+ CALL ptc(5, 17, "ENTER: START", 177)
+ CALL ptc(2, 19, "----------------------------", 81)
+ CALL ptc(3, 22, "2026 8BIT SOFTWARE PROJECT", 113)
+
+ ' Interactive title loop
+ prev_tog = 0
+ blink_cnt = 0
+ DO
+  ' Read keyboard matrix PPI directly
+  OUT 170, (INP(170) AND 240) OR 7
+  k7 = INP(169)
+  is_ent = (k7 AND 128) = 0
+  is_s = (k7 AND 32) = 0
+
+  OUT 170, (INP(170) AND 240) OR 8
+  k8 = INP(169)
+  is_spc = (k8 AND 1) = 0
+  is_left = (k8 AND 16) = 0
+  is_right = (k8 AND 128) = 0
+
+  st1 = STICK(1) : st2 = STICK(2)
+  is_jleft = (st1 = 7) OR (st2 = 7)
+  is_jright = (st1 = 3) OR (st2 = 3)
+  is_trig = STRIG(0) OR STRIG(1) OR STRIG(2)
+
+  is_tog = is_s OR is_left OR is_right OR is_jleft OR is_jright
+
+  ' Toggle Willy style (Standard / Pyjamas)
+  IF is_tog THEN
+   IF prev_tog = 0 THEN
+    gs(gSTY) = 1 - gs(gSTY)
+    SETBANK 4
+    IF gs(gSTY) = 0 THEN
+     woff = 0
+     sty$ = "< WILLY: STANDARD >"
+    ELSE
+     woff = 256
+     sty$ = "< WILLY: PYJAMAS  >"
+    END IF
+    VCOPY DATAWIN + woff, 14336, 256
+    CALL ptc(6, 13, sty$, 241)
+    prev_tog = 1
+   END IF
+  ELSE
+   prev_tog = 0
+  END IF
+
+  ' Blink "> > PRESS ENTER TO START < <" between Light Yellow ($B1=177) and Cyan ($71=113)
+  blink_cnt = (blink_cnt + 1) AND 31
+  IF blink_cnt = 0 THEN
+   VFILL 8192 + 12 * 256 + 2 * 8, 224, 177
+  ELSEIF blink_cnt = 16 THEN
+   VFILL 8192 + 12 * 256 + 2 * 8, 224, 113
+  END IF
+
+  IF is_ent OR is_spc OR is_trig THEN EXIT DO
+  SLEEP 1
+ LOOP
+
+ ' Hide title sprites
+ FOR i = 0 TO 31 : PUT SPRITE i : NEXT i
+
+ ' Clear PGT and PCT
+ VFILL 0, 6144, 0
+ VFILL 8192, 6144, 17
+
+ ' Restore BIOS font in VRAM PGT and set PCT colors (white on black = 241)
+ fnt = PEEK(4) + PEEK(5) * 256
+ VCOPY fnt + 256, 256, 768
+ VCOPY fnt + 256, 2048 + 256, 768
+ VCOPY fnt + 256, 4096 + 256, 768
+ VFILL 8192 + 256, 768, 241
+ VFILL 10240 + 256, 768, 241
+ VFILL 12288 + 256, 768, 241
+
+ ' Clear Name Table to spaces (ASCII 32)
+ VFILL 6144, 768, 32
+
+ ' Restore border to black for game
+ COLOR 15, 1, 1
+
+ ' Wait for key release before entering game
+ DO
+  OUT 170, (INP(170) AND 240) OR 7
+  k7 = INP(169)
+  OUT 170, (INP(170) AND 240) OR 8
+  k8 = INP(169)
+  f = STRIG(0) OR STRIG(1) OR STRIG(2)
+  IF (k7 AND 128) > 0 AND (k8 AND 1) > 0 AND f = 0 THEN EXIT DO
+  SLEEP 1
+ LOOP
+END SUB
+
+SUB willy_die
+ SHARED gs, pp
+ ' Play death sound: descending pitch
+ FOR p = 40 TO 200 STEP 8
+  SOUND 0, p : SOUND 1, 0 : SOUND 8, 14
+  SLEEP 1
+ NEXT p
+ SOUND 8, 0
+
+ SLEEP 25
+ gs(gLIV) = gs(gLIV) - 1
+
+ IF gs(gLIV) <= 0 OR gs(gGO) = 1 THEN
+  CALL game_over
+ ELSE
+  ' Respawn at room entry position
+  pp(pX) = gs(gSPX) : pp(pY) = gs(gSPY)
+  pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : pp(pJFRM) = 0 : pp(pCYT) = 0
+  pp(pANM) = 0
+  gs(gONL) = 0 : gs(gONHL) = 0
+  gs(gDIE) = 0 : gs(gSAF) = 50
+  gs(gTR) = 1
+  CALL load_room(gs(gRM))
+  CALL draw_hud
+ END IF
+END SUB
+
+SUB game_over
+ SHARED gs, pp
+ ' Hide all game sprites
+ FOR i = 0 TO 31 : PUT SPRITE i : NEXT i
+
+ ' Clear Name Table to spaces (black screen)
+ VFILL 6144, 768, 32
+
+ ' Load Red Barrel (pat 16) and Giant Foot (pat 17) into VRAM SPT
+ SETBANK 4
+ VCOPY DATAWIN + 512, 14336 + 16 * 32, 64
+
+ ' Place Red Barrel at X=120, Y=96 (Medium Red = 8)
+ PUT SPRITE 1, (120, 96), 8, 16
+ ' Place Willy at X=120, Y=96 (White = 15)
+ PUT SPRITE 0, (120, 96), 15, 0
+
+ ' Smooth Monty Python Foot descent from Y=0 to Y=96
+ FOR fy = 0 TO 96 STEP 2
+  PUT SPRITE 2, (120, fy), 15, 17
+  SLEEP 2
+ NEXT fy
+
+ ' Squash Willy!
+ PUT SPRITE 0
+ ' White noise crunch sound on PSG
+ SOUND 6, 24 : SOUND 7, 183 : SOUND 8, 15
+ SLEEP 35
+ SOUND 7, 191 : SOUND 8, 0
+
+ CALL pt(9, 15, "G A M E   O V E R")
+ CALL pt(5, 19, "PRESS ENTER TO PLAY AGAIN")
+
+ ' Wait for ENTER, SPACE or Fire to restart
+ DO
+  OUT 170, (INP(170) AND 240) OR 7
+  k7 = INP(169)
+  is_ent = (k7 AND 128) = 0
+  OUT 170, (INP(170) AND 240) OR 8
+  k8 = INP(169)
+  is_spc = (k8 AND 1) = 0
+  f = STRIG(0) OR STRIG(1)
+  IF is_ent OR is_spc OR f THEN EXIT DO
+  SLEEP 1
+ LOOP
+
+ gs(gGO) = 2
+END SUB

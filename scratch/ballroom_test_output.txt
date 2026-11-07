@@ -1,0 +1,18 @@
+GAME STARTED: room=32
+WARPED TO ROOM: room=20
+INIT ITEM Col=17: items_grid=114, room_cell_colors=0xD1, VRAM_PCT=0xD1
+INIT ITEM Col=18: items_grid=114, room_cell_colors=0xC1, VRAM_PCT=0xC1
+INIT ITEM Col=20: items_grid=114, room_cell_colors=0x71, VRAM_PCT=0x71
+INIT ITEM Col=22: items_grid=114, room_cell_colors=0xA1, VRAM_PCT=0xA1
+INIT ITEM Col=23: items_grid=114, room_cell_colors=0xD1, VRAM_PCT=0xD1
+INIT ITEM Col=25: items_grid=114, room_cell_colors=0xD1, VRAM_PCT=0xD1
+INIT ITEM Col=27: items_grid=114, room_cell_colors=0x71, VRAM_PCT=0x71
+STEP 15: Kangaroo X=164, Y=88 | VRAM mismatches: 0
+STEP 30: Kangaroo X=182, Y=88 | VRAM mismatches: 0
+STEP 45: Kangaroo X=198, Y=88 | VRAM mismatches: 0
+STEP 60: Kangaroo X=200, Y=88 | VRAM mismatches: 0
+STEP 75: Kangaroo X=182, Y=88 | VRAM mismatches: 0
+STEP 90: Kangaroo X=166, Y=88 | VRAM mismatches: 0
+STEP 105: Kangaroo X=148, Y=88 | VRAM mismatches: 0
+STEP 120: Kangaroo X=132, Y=88 | VRAM mismatches: 0
+COMPLETED 120 STEPS. Total mismatches: 0

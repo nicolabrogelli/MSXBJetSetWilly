@@ -1,0 +1,104 @@
+' WILLY008.SPB - Segment 8: Player Movement (Walk & Jump Trigger)
+' Controls horizontal walking, conveyor pushing, and jump initiation
+
+SUB walk
+ SHARED gs, pp, mp
+ ' Read Keyboard Matrix Row 8 (Bit 4=Left, Bit 7=Right, Bit 0=Space)
+ OUT 170, (INP(170) AND 240) OR 8
+ k = INP(169)
+ kl = (k AND 16) = 0
+ kr = (k AND 128) = 0
+ kj = (k AND 1) = 0
+
+ ' Read Joystick Port 1
+ d = STICK(1) : f = STRIG(1)
+ is_l = kl OR (d = 7 OR d = 6 OR d = 8)
+ is_r = kr OR (d = 3 OR d = 2 OR d = 4)
+ is_j = kj OR f OR (d = 1 OR d = 2 OR d = 8)
+
+ x = pp(pX) : y = pp(pY)
+ mb = gs(gMB)
+
+ ' Jump input
+ IF is_j AND pp(pGRND) = 1 THEN
+  pp(pVY) = 6
+  pp(pGRND) = 0
+  pp(pJFRM) = 0
+  pp(pJSY) = y
+  IF is_l THEN
+   pp(pJDIR) = 1
+  ELSEIF is_r THEN
+   pp(pJDIR) = 2
+  ELSE
+   pp(pJDIR) = 0
+  END IF
+  ' PSG jump sound
+  SOUND 0, 100 : SOUND 1, 0 : SOUND 8, 14
+  gs(gONL) = 0 : gs(gONHL) = 0
+  EXIT SUB
+ END IF
+
+ ' Horizontal ground walking
+ IF pp(pGRND) = 1 THEN
+  ' Left
+  IF is_l THEN
+   pp(pDIR) = 1
+   pp(pANM) = (pp(pANM) + 1) AND 3
+   ' Conveyor check
+   c_ok = 1
+   IF gs(gCVL) > 0 AND gs(gCVD) = 1 THEN
+    IF x \ 8 >= gs(gCVC) AND x \ 8 < gs(gCVC) + gs(gCVL) AND (y + 16) \ 8 = gs(gCVR) THEN c_ok = 0
+   END IF
+   IF c_ok = 1 THEN
+    nx = x - 2
+    IF nx < 0 THEN
+     IF gs(gEXL) < 255 THEN
+      gs(gTR) = 1 : gs(gRM) = gs(gEXL) : pp(pX) = 244 : EXIT SUB
+     ELSE
+      nx = 0
+     END IF
+    END IF
+    ' Check wall at left
+    r1 = y \ 8 : r2 = (y + 15) \ 8 : c = nx \ 8
+    IF r1 >= 0 AND r2 < 16 AND c >= 0 AND c < 32 THEN
+     t1 = PEEK(mb + r1 * 32 + c) : t2 = PEEK(mb + r2 * 32 + c)
+     IF t1 <> 2 AND t2 <> 2 THEN pp(pX) = nx
+    END IF
+   END IF
+  ' Right
+  ELSEIF is_r THEN
+   pp(pDIR) = 2
+   pp(pANM) = (pp(pANM) + 1) AND 3
+   ' Conveyor check
+   c_ok = 1
+   IF gs(gCVL) > 0 AND gs(gCVD) = 0 THEN
+    IF (x + 7) \ 8 >= gs(gCVC) AND (x + 7) \ 8 < gs(gCVC) + gs(gCVL) AND (y + 16) \ 8 = gs(gCVR) THEN c_ok = 0
+   END IF
+   IF c_ok = 1 THEN
+    nx = x + 2
+    IF nx >= 248 THEN
+     IF gs(gEXR) < 255 THEN
+      gs(gTR) = 1 : gs(gRM) = gs(gEXR) : pp(pX) = 4 : EXIT SUB
+     ELSE
+      nx = 248
+     END IF
+    END IF
+    ' Check wall at right
+    r1 = y \ 8 : r2 = (y + 15) \ 8 : c = (nx + 7) \ 8
+    IF r1 >= 0 AND r2 < 16 AND c >= 0 AND c < 32 THEN
+     t1 = PEEK(mb + r1 * 32 + c) : t2 = PEEK(mb + r2 * 32 + c)
+     IF t1 <> 2 AND t2 <> 2 THEN pp(pX) = nx
+    END IF
+   END IF
+  END IF
+
+  ' Conveyor push
+  IF gs(gCVL) > 0 AND (y + 16) \ 8 = gs(gCVR) THEN
+   c = (pp(pX) + 4) \ 8
+   IF c >= gs(gCVC) AND c < gs(gCVC) + gs(gCVL) THEN
+    IF gs(gCVD) = 0 AND pp(pX) > 0 THEN pp(pX) = pp(pX) - 1
+    IF gs(gCVD) = 1 AND pp(pX) < 248 THEN pp(pX) = pp(pX) + 1
+   END IF
+  END IF
+ END IF
+END SUB

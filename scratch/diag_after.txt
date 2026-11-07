@@ -1,0 +1,1 @@
+x_after=0, y_after=0, body_state=0

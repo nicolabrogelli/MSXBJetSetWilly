@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "buildMSX",
+      "type": "shell",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/tools/spb_compile.cjs",
+        "WILLY000.SPB",
+        "."
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "start openMSX",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/run_openmsx.cmd",
+      "dependsOn": "buildMSX",
+      "problemMatcher": []
+    },
+    {
+      "label": "start Emulicious",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/run_emulicious.cmd",
+      "dependsOn": "buildMSX",
+      "problemMatcher": []
+    }
+  ]
+}

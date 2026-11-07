@@ -1,0 +1,8 @@
+=== STAGE 1: IN GAME ===
+Initial room_ptr: 0x88C3, lives: 7, items: 0
+=== STAGE 2: IN GAME OVER SCREEN ===
+=== STAGE 3: AFTER PRESSING Y ===
+room_ptr: 0x8ADF, room_id: 34, lives: 0, items: 1, item45_flag: 1
+=== STAGE 4: IN SECOND GAME OVER SCREEN ===
+=== STAGE 5: AFTER PRESSING N ===
+room_ptr: 0x000B, room_id: 128, lives: 12, items: 128, item45_flag: 66

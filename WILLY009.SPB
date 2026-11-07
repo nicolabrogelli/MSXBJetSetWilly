@@ -1,0 +1,178 @@
+' WILLY009.SPB - Segment 9: Vertical Physics and Gravity
+' Handles jump arcs, falling, floor landings, ramps, lifts, and ceiling collisions
+
+SUB phys
+ SHARED gs, pp, mp
+ x = pp(pX) : y = pp(pY)
+ mb = gs(gMB)
+
+ ' If on ground, check if still supported
+ IF pp(pGRND) = 1 THEN
+  ' 1. Vertical Lift
+  IF gs(gONL) = 1 THEN
+   IF x + 7 < gs(gLX) OR x >= gs(gLX) + 24 THEN
+    gs(gONL) = 0
+    r = (y + 16) \ 8 : c1 = x \ 8 : c2 = (x + 7) \ 8
+    IF r >= 0 AND r < 16 THEN
+     t1 = PEEK(mb + r * 32 + c1) : t2 = PEEK(mb + r * 32 + c2)
+     IF t1 = 0 AND t2 = 0 THEN pp(pGRND) = 0 : pp(pVY) = 0
+    ELSE
+     pp(pGRND) = 0 : pp(pVY) = 0
+    END IF
+   ELSE
+    pp(pY) = gs(gLY) - 16
+   END IF
+   EXIT SUB
+  END IF
+  ' 2. Horizontal Lift
+  IF gs(gONHL) = 1 THEN
+   IF x + 7 < gs(gHLX) OR x >= gs(gHLX) + 24 THEN
+    gs(gONHL) = 0
+    r = (y + 16) \ 8 : c1 = x \ 8 : c2 = (x + 7) \ 8
+    IF r >= 0 AND r < 16 THEN
+     t1 = PEEK(mb + r * 32 + c1) : t2 = PEEK(mb + r * 32 + c2)
+     IF t1 = 0 AND t2 = 0 THEN pp(pGRND) = 0 : pp(pVY) = 0
+    ELSE
+     pp(pGRND) = 0 : pp(pVY) = 0
+    END IF
+   ELSE
+    pp(pY) = gs(gHLY) - 16
+    IF gs(gHLD) = 1 THEN pp(pX) = pp(pX) + 2 ELSE pp(pX) = pp(pX) - 2
+   END IF
+   EXIT SUB
+  END IF
+  ' 3. Ramp
+  IF gs(gRPL) > 0 THEN
+   c = (x + 4) \ 8
+   IF gs(gRPD) = 1 THEN roff = c - gs(gRPC) ELSE roff = gs(gRPC) - c
+   IF roff >= 0 AND roff < gs(gRPL) THEN
+    ry = (gs(gRPR) - roff) * 8
+    IF ABS(y - ry) <= 4 THEN pp(pY) = ry : EXIT SUB
+   END IF
+  END IF
+  ' 4. Floor / solid cell under feet (y + 16)
+  r = (y + 16) \ 8
+  c1 = x \ 8 : c2 = (x + 7) \ 8
+  IF r >= 0 AND r < 16 THEN
+   t1 = PEEK(mb + r * 32 + c1) : t2 = PEEK(mb + r * 32 + c2)
+   IF t1 = 0 AND t2 = 0 THEN
+    IF gs(gLA) > 0 AND x + 7 >= gs(gLX) AND x < gs(gLX) + 24 AND ABS((y + 16) - gs(gLY)) <= 4 THEN
+     gs(gONL) = 1 : pp(pY) = gs(gLY) - 16 : EXIT SUB
+    ELSEIF gs(gHLA) > 0 AND x + 7 >= gs(gHLX) AND x < gs(gHLX) + 24 AND ABS((y + 16) - gs(gHLY)) <= 4 THEN
+     gs(gONHL) = 1 : pp(pY) = gs(gHLY) - 16 : EXIT SUB
+    ELSE
+     pp(pGRND) = 0 : pp(pVY) = 0
+    END IF
+   END IF
+  ELSEIF r >= 16 THEN
+   IF gs(gEXD) < 255 THEN
+    gs(gTR) = 1 : gs(gRM) = gs(gEXD) : pp(pY) = 4 : EXIT SUB
+   ELSE
+    gs(gDIE) = 1 : EXIT SUB
+   END IF
+  END IF
+  EXIT SUB
+ END IF
+
+ ' In Air: Gravity and Jump Parabola
+ pp(pJFRM) = pp(pJFRM) + 1
+ IF (pp(pJFRM) AND 3) <> 3 THEN pp(pVY) = pp(pVY) - 1
+ IF pp(pVY) < -8 THEN pp(pVY) = -8
+ ny = y - pp(pVY)
+
+ ' Rising: check ceiling
+ IF pp(pVY) > 0 THEN
+  r = ny \ 8
+  IF r < 0 THEN
+   IF gs(gEXU) < 255 THEN
+    gs(gTR) = 1 : gs(gRM) = gs(gEXU) : pp(pY) = 96 : EXIT SUB
+   ELSE
+    ny = 0 : pp(pVY) = 0
+   END IF
+  ELSE
+   c1 = x \ 8 : c2 = (x + 7) \ 8
+   IF c1 >= 0 AND c2 < 32 THEN
+    t1 = PEEK(mb + r * 32 + c1) : t2 = PEEK(mb + r * 32 + c2)
+    IF t1 = 2 OR t2 = 2 THEN
+     pp(pVY) = 0 : ny = (r + 1) * 8
+    END IF
+   END IF
+  END IF
+  pp(pY) = ny
+ ' Falling: check landings
+ ELSE
+  ' A. Landing on Vertical Lift
+  IF gs(gLA) > 0 AND x + 7 >= gs(gLX) AND x < gs(gLX) + 24 THEN
+   IF y + 16 <= gs(gLY) AND ny + 16 >= gs(gLY) THEN
+    pp(pY) = gs(gLY) - 16 : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : gs(gONL) = 1
+    EXIT SUB
+   END IF
+  END IF
+  ' B. Landing on Horizontal Lift
+  IF gs(gHLA) > 0 AND x + 7 >= gs(gHLX) AND x < gs(gHLX) + 24 THEN
+   IF y + 16 <= gs(gHLY) AND ny + 16 >= gs(gHLY) THEN
+    pp(pY) = gs(gHLY) - 16 : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : gs(gONHL) = 1
+    EXIT SUB
+   END IF
+  END IF
+  ' C. Landing on Ramp
+  IF gs(gRPL) > 0 THEN
+   c = (x + 4) \ 8
+   IF gs(gRPD) = 1 THEN roff = c - gs(gRPC) ELSE roff = gs(gRPC) - c
+   IF roff >= 0 AND roff < gs(gRPL) THEN
+    ry = (gs(gRPR) - roff) * 8
+    IF y <= ry AND ny >= ry THEN
+     pp(pY) = ry : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : EXIT SUB
+    END IF
+   END IF
+  END IF
+  ' D. Landing on Floor / Wall
+  r = (ny + 16) \ 8
+  IF r >= 16 THEN
+   IF gs(gEXD) < 255 THEN
+    gs(gTR) = 1 : gs(gRM) = gs(gEXD) : pp(pY) = 4 : EXIT SUB
+   ELSE
+    gs(gDIE) = 1 : EXIT SUB
+   END IF
+  ELSEIF r >= 0 THEN
+   c1 = x \ 8 : c2 = (x + 7) \ 8
+   IF c1 >= 0 AND c2 < 32 THEN
+    t1 = PEEK(mb + r * 32 + c1) : t2 = PEEK(mb + r * 32 + c2)
+    IF t1 = 1 OR t1 = 2 OR t1 = 4 OR t1 = 5 OR t2 = 1 OR t2 = 2 OR t2 = 4 OR t2 = 5 THEN
+     pp(pY) = r * 8 - 16 : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0
+     EXIT SUB
+    END IF
+   END IF
+  END IF
+  pp(pY) = ny
+ END IF
+
+ ' Horizontal movement in air
+ IF pp(pJDIR) = 1 THEN
+  nx = pp(pX) - 2
+  IF nx < 0 THEN
+   IF gs(gEXL) < 255 THEN
+    gs(gTR) = 1 : gs(gRM) = gs(gEXL) : pp(pX) = 244 : EXIT SUB
+   ELSE
+    nx = 0
+   END IF
+  END IF
+  r1 = pp(pY) \ 8 : r2 = (pp(pY) + 15) \ 8 : c = nx \ 8
+  IF r1 >= 0 AND r2 < 16 AND c >= 0 AND c < 32 THEN
+   IF PEEK(mb + r1 * 32 + c) <> 2 AND PEEK(mb + r2 * 32 + c) <> 2 THEN pp(pX) = nx
+  END IF
+ ELSEIF pp(pJDIR) = 2 THEN
+  nx = pp(pX) + 2
+  IF nx >= 248 THEN
+   IF gs(gEXR) < 255 THEN
+    gs(gTR) = 1 : gs(gRM) = gs(gEXR) : pp(pX) = 4 : EXIT SUB
+   ELSE
+    nx = 248
+   END IF
+  END IF
+  r1 = pp(pY) \ 8 : r2 = (pp(pY) + 15) \ 8 : c = (nx + 7) \ 8
+  IF r1 >= 0 AND r2 < 16 AND c >= 0 AND c < 32 THEN
+   IF PEEK(mb + r1 * 32 + c) <> 2 AND PEEK(mb + r2 * 32 + c) <> 2 THEN pp(pX) = nx
+  END IF
+ END IF
+END SUB

@@ -1,0 +1,143 @@
+OPTION TARGET ROM_ASCII8
+OPTION LABELS
+' JET SET WILLY - MSX SamPr Basic Port (ROM_ASCII8 Multi-Segment Cartridge)
+' Ported from MSX Z80 assembly to SamPr Basic
+' Target: MSX1 (TMS9918A VDP SCREEN 2, AY-3-8910 PSG)
+
+CONST gMB = 0, gTR = 1, gSPX = 2, gSPY = 3, gEXL = 4, gEXR = 5, gEXU = 6, gEXD = 7
+CONST gCVL = 8, gCVD = 9, gCVC = 10, gCVR = 11, gRPL = 12, gRPD = 13, gRPC = 14, gRPR = 15
+CONST gLA = 16, gLX = 17, gLY = 18, gLD = 19, gLMN = 20, gLMX = 21
+CONST gHLA = 22, gHLX = 23, gHLY = 24, gHLD = 25, gHLMN = 26, gHLMX = 27
+CONST gRM = 28, gLIV = 29, gITM = 30, gHR = 31, gMN = 32, gPM = 33, gTF = 34, gSTY = 35
+CONST gGO = 36, gDIE = 37, gONL = 38, gONHL = 39, gSAF = 40, gLCOL = 41
+CONST pX = 0, pY = 1, pDIR = 2, pGRND = 3, pVY = 4, pJDIR = 5, pJFRM = 6, pANM = 7, pJSY = 8, pCYT = 9
+
+DIM gs(47), pp(15), en(80), mp(512), it(80), msx_ink(7), msx_pap(7), lcol(6)
+gs(gMB) = VARPTR(mp(0))
+
+' Color lookup tables: Spectrum (0..7) to MSX Screen 2
+DATA 1, 5, 8, 13, 3, 7, 11, 15
+DATA 1, 4, 6, 13, 12, 7, 10, 14
+FOR i = 0 TO 7 : READ msx_ink(i) : NEXT i
+FOR i = 0 TO 7 : READ msx_pap(i) : NEXT i
+DATA 177, 113, 49, 209, 129, 81, 241
+FOR i = 0 TO 6 : READ lcol(i) : NEXT i
+
+' Video mode: SCREEN 2, 16x16 sprites
+SCREEN 2, 2
+COLOR 15, 1, 1
+
+' Copy standard MSX font into VRAM PGT and set PCT colors (white on black = 241)
+fnt = PEEK(4) + PEEK(5) * 256
+VCOPY fnt + 256, 256, 768
+VCOPY fnt + 256, 2048 + 256, 768
+VCOPY fnt + 256, 4096 + 256, 768
+VFILL 8192 + 256, 768, 241
+VFILL 10240 + 256, 768, 241
+VFILL 12288 + 256, 768, 241
+
+' Initialize Lift sprite patterns at 56 and 57 (VRAM 14336 + 56 * 32 = 16128)
+VFILL 16128, 64, 0
+
+' PSG Sound initialization
+SOUND 7, 191
+SOUND 8, 0 : SOUND 9, 0 : SOUND 10, 0
+
+start_game:
+ ' Initialize Game State
+ gs(gRM) = 32       ' Start in Room 32 (The Bathroom)
+ gs(gLIV) = 7       ' 7 lives
+ gs(gITM) = 77      ' 77 collectible items
+ gs(gHR) = 7        ' 07:00 AM
+ gs(gMN) = 0
+ gs(gPM) = 0
+ gs(gTF) = 0
+ gs(gGO) = 0
+ gs(gDIE) = 0
+ gs(gSAF) = 0
+ gs(gTR) = 0
+ gs(gSTY) = 0
+
+ ' Reset player state
+ pp(pDIR) = 2
+ pp(pGRND) = 1
+ pp(pVY) = 0
+ pp(pJDIR) = 0
+ pp(pJFRM) = 0
+ pp(pANM) = 0
+
+ ' Clear item collected flags
+ FOR i = 0 TO 76 : it(i) = 0 : NEXT i
+
+ ' Show Title Screen
+ CALL show_title
+
+ ' Load starting room (Room 32)
+ CALL init_hud
+ cur_rm = gs(gRM)
+ CALL load_room(cur_rm)
+ CALL draw_hud
+
+game_loop:
+ ' Room change check
+ IF gs(gRM) <> cur_rm THEN
+  cur_rm = gs(gRM)
+  CALL load_room(cur_rm)
+  CALL draw_hud
+ END IF
+
+ ' 1. Player movement and vertical physics
+ CALL walk
+ CALL phys
+
+ ' 2. Enemies and lifts
+ CALL enem
+ CALL lifts
+
+ ' 3. Item collection and game clock
+ CALL chk_items
+ CALL upd_clock
+
+ ' 4. Lethal collision check
+ CALL chkhits
+
+ ' 5. Willy death handler
+ IF gs(gDIE) = 1 THEN
+  CALL willy_die
+  IF gs(gGO) = 2 THEN GOTO start_game
+ END IF
+
+ ' 6. Hardware Sprites update
+ ' Sprite 0: Willy (16x16)
+ IF pp(pDIR) = 1 THEN wpat = 4 + pp(pANM) ELSE wpat = pp(pANM)
+ PUT SPRITE 0, (pp(pX), pp(pY)), 15, wpat
+
+ ' Sprites 1..8: Active Enemies
+ FOR e = 0 TO 7
+  eo = e * 10
+  IF en(eo + 0) = 1 THEN
+   bpat = en(eo + 9)
+   c = en(eo + 1)
+   IF en(eo + 7) = 2 AND (c < 23 OR c > 26) THEN bpat = bpat + 4
+   epat = bpat + en(eo + 8)
+   PUT SPRITE e + 1, (en(eo + 2), en(eo + 3)), 11, epat
+  ELSE
+   PUT SPRITE e + 1
+  END IF
+ NEXT e
+
+ ' Lift sprites (3 tiles = 24 px wide: Sprite 9 = 16 px, Sprite 10 = 8 px)
+ IF gs(gLA) > 0 THEN
+  PUT SPRITE 9, (gs(gLX), gs(gLY)), gs(gLCOL), 56
+  PUT SPRITE 10, (gs(gLX) + 16, gs(gLY)), gs(gLCOL), 57
+ ELSEIF gs(gHLA) > 0 THEN
+  PUT SPRITE 9, (gs(gHLX), gs(gHLY)), gs(gLCOL), 56
+  PUT SPRITE 10, (gs(gHLX) + 16, gs(gHLY)), gs(gLCOL), 57
+ ELSE
+  PUT SPRITE 9
+  PUT SPRITE 10
+ END IF
+
+ ' 50Hz frame sync
+ SLEEP 1
+GOTO game_loop

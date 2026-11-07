@@ -1,0 +1,3 @@
+START: x=200, y=104, dir=0
+AFTER P: x=230, dir=2
+AFTER O: x=191, dir=1

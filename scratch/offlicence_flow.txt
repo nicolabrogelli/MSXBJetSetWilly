@@ -1,0 +1,4 @@
+t+0.5s: room=0, pos=(136,104), drawn=(200,104), timer=50, PC=17681
+t+1.0s: room=0, pos=(136,104), drawn=(136,255), timer=46, PC=19319
+t+1.5s: room=0, pos=(136,104), drawn=(136,104), timer=42, PC=17787
+t+2.0s: room=0, pos=(136,104), drawn=(136,104), timer=38, PC=19296

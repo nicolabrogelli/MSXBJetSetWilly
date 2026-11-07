@@ -1,0 +1,2 @@
+ENTERED ROOM: current_room=42, bank=3, room_ptr=0x8D68
+AFTER DEATH & RESPAWN: current_room=42, bank=3, room_ptr=0x8D68

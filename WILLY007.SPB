@@ -1,0 +1,191 @@
+' WILLY007.SPB - Segment 7: Room Loader and Tile Renderer
+' Reads room 0..58 from segments 1..3, unpacks layout into RAM, writes tiles to VRAM
+
+SUB load_room(id)
+ SHARED gs, pp, en, it, mp, msx_ink, msx_pap
+ ' Segments: 0..19 in seg 1, 20..39 in seg 2, 40..58 in seg 3
+ IF id < 20 THEN
+  s = 1 : o = id * 294
+ ELSEIF id < 40 THEN
+  s = 2 : o = (id - 20) * 294
+ ELSE
+  s = 3 : o = (id - 40) * 294
+ END IF
+ SETBANK s
+ a = DATAWIN + o
+ mb = gs(gMB)
+
+ ' 1. Unpack 128 bytes of layout into 512 cells in RAM
+ FOR b = 0 TO 127
+  v = PEEK(a + b)
+  k = b * 4
+  POKE mb + k, (v \ 64) AND 3
+  POKE mb + k + 1, (v \ 16) AND 3
+  POKE mb + k + 2, (v \ 4) AND 3
+  POKE mb + k + 3, v AND 3
+ NEXT b
+
+ ' 2. Conveyor (offset 214)
+ v = PEEK(a + 214) : k = PEEK(a + 215) + PEEK(a + 216) * 256 : n = PEEK(a + 217)
+ gs(gCVL) = n : gs(gCVD) = v
+ IF n > 0 AND k >= 24064 THEN
+  k = k - 24064 : c = k MOD 32 : r = k \ 32
+  gs(gCVC) = c : gs(gCVR) = r
+  FOR b = 0 TO n - 1
+   IF c + b < 32 THEN POKE mb + r * 32 + c + b, 5
+  NEXT b
+ END IF
+
+ ' 3. Ramp (offset 218)
+ v = PEEK(a + 218) : k = PEEK(a + 219) + PEEK(a + 220) * 256 : n = PEEK(a + 221)
+ gs(gRPL) = n : gs(gRPD) = v
+ IF n > 0 AND k >= 24064 THEN
+  k = k - 24064 : c = k MOD 32 : r = k \ 32
+  gs(gRPC) = c : gs(gRPR) = r
+  FOR b = 0 TO n - 1
+   IF v = 1 THEN rc = c + b ELSE rc = c - b
+   IF rc >= 0 AND rc < 32 AND r - b >= 0 THEN
+    POKE mb + (r - b) * 32 + rc, 4
+   END IF
+  NEXT b
+ END IF
+
+ ' 4. Copy 512 bytes layout to VRAM Name Table (6144)
+ VCOPY mb, 6144, 512
+
+ ' 5. Copy 6 Tile Graphics and Colors to PGT (0, 2048) and PCT (8192, 10240)
+ FOR t = 0 TO 5
+  k = a + 160 + t * 9
+  v = PEEK(k)
+  c = v AND 7 : r = (v \ 8) AND 7
+  mi = msx_ink(c) : mpap = msx_pap(r)
+  mcol = mi * 16 + mpap
+  o = t * 8
+  VCOPY k + 1, o, 8
+  VCOPY k + 1, 2048 + o, 8
+  VFILL 8192 + o, 8, mcol
+  VFILL 10240 + o, 8, mcol
+ NEXT t
+
+ ' 6. Tile 6: Item graphic (offset 227)
+ VCOPY a + 227, 48, 8
+ VCOPY a + 227, 2048 + 48, 8
+ VFILL 8192 + 48, 8, 241
+ VFILL 10240 + 48, 8, 241
+
+ ' 7. Room Exits (offset 235..238)
+ gs(gEXL) = PEEK(a + 235)
+ gs(gEXR) = PEEK(a + 236)
+ gs(gEXU) = PEEK(a + 237)
+ gs(gEXD) = PEEK(a + 238)
+
+ ' 8. Willy Start Position (offset 280..281)
+ IF gs(gTR) = 0 THEN
+  pp(pX) = PEEK(a + 280) : pp(pY) = PEEK(a + 281)
+  gs(gSPX) = pp(pX) : gs(gSPY) = pp(pY)
+ ELSE
+  gs(gSPX) = pp(pX) : gs(gSPY) = pp(pY)
+ END IF
+ gs(gTR) = 0
+
+ ' 9. Vertical Lift (offset 286..289)
+ gs(gLA) = PEEK(a + 286)
+ IF gs(gLA) > 0 THEN
+  gs(gLX) = PEEK(a + 287) * 8
+  gs(gLD) = gs(gLA)
+  gs(gLMN) = PEEK(a + 288) * 8
+  gs(gLMX) = gs(gLMN) + PEEK(a + 289)
+  IF gs(gLD) = 2 THEN gs(gLY) = gs(gLMX) ELSE gs(gLY) = gs(gLMN)
+ END IF
+
+ ' 10. Horizontal Lift (offset 290..293)
+ gs(gHLA) = PEEK(a + 290)
+ IF gs(gHLA) > 0 THEN
+  gs(gHLD) = gs(gHLA)
+  gs(gHLMN) = PEEK(a + 291) * 8
+  gs(gHLY) = (PEEK(a + 292) AND 15) * 8
+  gs(gHLMX) = gs(gHLMN) + PEEK(a + 293)
+  IF gs(gHLD) = 2 THEN gs(gHLX) = gs(gHLMX) ELSE gs(gHLX) = gs(gHLMN)
+ END IF
+
+ ' Lift Graphics setup (Wall tile bitmap and color)
+ IF gs(gLA) > 0 OR gs(gHLA) > 0 THEN
+  v = PEEK(a + 178)
+  gs(gLCOL) = msx_ink(v AND 7)
+  ' Pattern 56 (Tiles 1 & 2): Top-Left and Top-Right have Wall tile
+  VCOPY a + 179, 16128, 8
+  VFILL 16128 + 8, 8, 0
+  VCOPY a + 179, 16128 + 16, 8
+  VFILL 16128 + 24, 8, 0
+  ' Pattern 57 (Tile 3): Top-Left has Wall tile, rest is empty
+  VCOPY a + 179, 16160, 8
+  VFILL 16160 + 8, 24, 0
+ END IF
+
+ ' 11. Enemies in room (offset 240..279)
+ ne = 0
+ FOR e = 0 TO 7
+  k = a + 240 + e * 5
+  o = e * 10
+  v = PEEK(k)
+  IF (v AND 128) > 0 THEN
+   en(o + 0) = 1
+   en(o + 1) = PEEK(k + 1) AND 127
+   en(o + 2) = PEEK(k + 2)
+   en(o + 3) = PEEK(k + 3)
+   b = PEEK(k + 4)
+   n = (v AND 64) \ 64
+   en(o + 4) = n
+   IF n = 1 THEN c = en(o + 3) ELSE c = en(o + 2)
+   IF c < b THEN
+    en(o + 5) = c : en(o + 6) = b
+   ELSE
+    en(o + 5) = b : en(o + 6) = c
+   END IF
+   en(o + 7) = 2 : en(o + 8) = 0
+   vpat = 8 + ne * 8
+   en(o + 9) = vpat
+   ne = ne + 1
+   SETBANK 6
+   c = en(o + 1)
+   r = DATAWIN + 385 + c * 4
+   mcol = PEEK(r) + PEEK(r + 1) * 256
+   n = PEEK(r + 2)
+   IF mcol < 7264 THEN
+    SETBANK 4 : eptr = DATAWIN + mcol
+   ELSE
+    SETBANK 5 : eptr = DATAWIN + mcol - 7264
+   END IF
+   VCOPY eptr, 14336 + vpat * 32, n * 2 * 32
+   SETBANK s
+  ELSE
+   en(o + 0) = 0
+  END IF
+ NEXT e
+
+ ' 12. Mark uncollected items in VRAM Name Table
+ SETBANK 6
+ FOR b = 0 TO 76
+  IF it(b) = 0 THEN
+   k = DATAWIN + b * 5
+   IF PEEK(k) = id THEN
+    c = PEEK(k + 1) : r = PEEK(k + 2)
+    VPOKE 6144 + r * 32 + c, 6
+   END IF
+  END IF
+ NEXT b
+
+ ' 13. Room Name at row 16 (PGT 4096, PCT 12288, Yellow on Black = 161)
+ fnt = PEEK(4) + PEEK(5) * 256
+ SETBANK s
+ FOR c = 0 TO 31
+  ch = PEEK(a + 128 + c)
+  VCOPY fnt + ch * 8, 4096 + c * 8, 8
+ NEXT c
+ VFILL 12288, 256, 161
+
+ ' 14. Willy Sprites (8 frames at VRAM 14336)
+ SETBANK 4
+ IF gs(gSTY) = 0 THEN o = 0 ELSE o = 256
+ VCOPY DATAWIN + o, 14336, 256
+END SUB

@@ -1,0 +1,188 @@
+' WILLY011.SPB - Segment 11: Items, Game Clock and Heads-Up Display (HUD)
+' Replicates the exact MSX ASM HUD layout:
+' Row 16: Room Name (Bright Yellow on Black = $A1)
+' Row 17: Black separator
+' Row 18: "Items collected 000 Time  7:00am" (with rainbow gradient borders)
+' Row 19: Black separator
+' Rows 20-21: Up to 7 animated Willy Lives icons (Yellow, Cyan, Green, Magenta, Red, Blue, White)
+' Row 22: Black separator
+' Row 23: "Items remaining 000  Room 00    " (with rainbow gradient borders)
+
+SUB pt(x, y, s$)
+ a = 6144 + y * 32 + x
+ FOR i = 1 TO LEN(s$)
+  VPOKE a + i - 1, ASC(MID$(s$, i, 1))
+ NEXT i
+END SUB
+
+SUB init_hud
+ ' Set Bank 2 Name Table (6656..6911) to linear 0..255
+ FOR i = 0 TO 255 : VPOKE 6656 + i, i : NEXT i
+
+ ' Clear Bank 2 PGT (4096..6143) to 0 and PCT (12288..14335) to black (17)
+ VFILL 4096, 2048, 0
+ VFILL 12288, 2048, 17
+
+ ' Set status line rainbow border colors on Row 18 (12800) and Row 23 (14080)
+ ' Center white (cols 5..25: 21 cols * 8 = 168 bytes)
+ VFILL 12800 + 40, 168, 241
+ VFILL 14080 + 40, 168, 241
+ ' Left gradient (cols 0..4)
+ VFILL 12800 + 0, 8, 81   : VFILL 14080 + 0, 8, 81
+ VFILL 12800 + 8, 8, 129  : VFILL 14080 + 8, 8, 129
+ VFILL 12800 + 16, 8, 209 : VFILL 14080 + 16, 8, 209
+ VFILL 12800 + 24, 8, 49  : VFILL 14080 + 24, 8, 49
+ VFILL 12800 + 32, 8, 113 : VFILL 14080 + 32, 8, 113
+ ' Right gradient (cols 26..31)
+ VFILL 12800 + 208, 8, 177 : VFILL 14080 + 208, 8, 177
+ VFILL 12800 + 216, 8, 113 : VFILL 14080 + 216, 8, 113
+ VFILL 12800 + 224, 8, 49  : VFILL 14080 + 224, 8, 49
+ VFILL 12800 + 232, 8, 209 : VFILL 14080 + 232, 8, 209
+ VFILL 12800 + 240, 8, 129 : VFILL 14080 + 240, 8, 129
+ VFILL 12800 + 248, 8, 81  : VFILL 14080 + 248, 8, 81
+END SUB
+
+SUB print_hud(r, c0, s$)
+ fnt = PEEK(4) + PEEK(5) * 256
+ pbase = 4096 + ((r - 16) * 32 + c0) * 8
+ FOR i = 1 TO LEN(s$)
+  ch = ASC(MID$(s$, i, 1))
+  VCOPY fnt + ch * 8, pbase + (i - 1) * 8, 8
+ NEXT i
+END SUB
+
+SUB draw_lives_anim(frm)
+ SHARED gs
+ IF gs(gSTY) = 0 THEN wbase = 0 ELSE wbase = 256
+ IF frm = 0 THEN
+  bptr = DATAWIN + wbase + 8
+ ELSEIF frm = 2 THEN
+  bptr = DATAWIN + wbase + 72
+ ELSE
+  bptr = DATAWIN + wbase + 40
+ END IF
+ SETBANK 4
+ n = gs(gLIV)
+ FOR s = 1 TO n
+  c = (s - 1) * 2
+  VCOPY bptr, 5376 + c * 8, 8
+ NEXT s
+END SUB
+
+SUB draw_lives_full
+ SHARED gs, lcol
+ IF gs(gSTY) = 0 THEN wbase = 0 ELSE wbase = 256
+ hptr = DATAWIN + wbase
+ bptr = DATAWIN + wbase + 8
+ SETBANK 4
+ n = gs(gLIV)
+ FOR s = 1 TO 7
+  c = (s - 1) * 2
+  IF s <= n THEN
+   col = lcol(s - 1)
+   VCOPY hptr, 5120 + c * 8, 8
+   VFILL 13312 + c * 8, 8, col
+   VCOPY bptr, 5376 + c * 8, 8
+   VFILL 13568 + c * 8, 8, col
+  ELSE
+   VFILL 5120 + c * 8, 8, 0
+   VFILL 13312 + c * 8, 8, 17
+   VFILL 5376 + c * 8, 8, 0
+   VFILL 13568 + c * 8, 8, 17
+  END IF
+ NEXT s
+END SUB
+
+SUB draw_hud
+ SHARED gs
+ ' 1. Row 18: Items collected (col 0..18), Time (col 19..31)
+ col = 77 - gs(gITM)
+ IF col < 10 THEN
+  c$ = "00" + MID$(STR$(col), 2)
+ ELSEIF col < 100 THEN
+  c$ = "0" + MID$(STR$(col), 2)
+ ELSE
+  c$ = MID$(STR$(col), 2)
+ END IF
+
+ h = gs(gHR) : m = gs(gMN)
+ IF h < 10 THEN hs$ = " " + MID$(STR$(h), 2) ELSE hs$ = MID$(STR$(h), 2)
+ IF m < 10 THEN ms$ = "0" + MID$(STR$(m), 2) ELSE ms$ = MID$(STR$(m), 2)
+ IF gs(gPM) = 1 THEN ap$ = "pm" ELSE ap$ = "am"
+
+ s18$ = "Items collected " + c$ + " Time " + hs$ + ":" + ms$ + ap$
+ CALL print_hud(18, 0, s18$)
+
+ ' 2. Row 23: Items remaining (col 0..18), Room (col 19..31)
+ nrem = gs(gITM)
+ IF nrem < 10 THEN
+  r$ = "00" + MID$(STR$(nrem), 2)
+ ELSEIF nrem < 100 THEN
+  r$ = "0" + MID$(STR$(nrem), 2)
+ ELSE
+  r$ = MID$(STR$(nrem), 2)
+ END IF
+
+ rm = gs(gRM)
+ IF rm < 10 THEN rms$ = "0" + MID$(STR$(rm), 2) ELSE rms$ = MID$(STR$(rm), 2)
+
+ s23$ = "Items remaining " + r$ + "  Room " + rms$ + "    "
+ CALL print_hud(23, 0, s23$)
+
+ ' 3. Rows 20-21: Willy Lives icons
+ CALL draw_lives_full
+END SUB
+
+SUB chk_items
+ SHARED gs, pp, it, mp
+ x = pp(pX) : y = pp(pY)
+ id = gs(gRM)
+ mb = gs(gMB)
+
+ SETBANK 6
+ FOR i = 0 TO 76
+  IF it(i) = 0 THEN
+   k = DATAWIN + i * 5
+   IF PEEK(k) = id THEN
+    ic = PEEK(k + 1) : ir = PEEK(k + 2)
+    ix = ic * 8 : iy = ir * 8
+    IF x + 7 >= ix AND x <= ix + 7 AND y + 15 >= iy AND y <= iy + 7 THEN
+     it(i) = 1
+     gs(gITM) = gs(gITM) - 1
+     VPOKE 6144 + ir * 32 + ic, 0
+     POKE mb + ir * 32 + ic, 0
+     SOUND 0, 50 : SOUND 1, 0 : SOUND 8, 15
+     CALL draw_hud
+    END IF
+   END IF
+  END IF
+ NEXT i
+END SUB
+
+SUB upd_clock
+ SHARED gs
+ gs(gTF) = gs(gTF) + 1
+ ' Animate Willy lives walk cycle every 8 frames
+ IF (gs(gTF) AND 7) = 0 THEN
+  CALL draw_lives_anim((gs(gTF) \ 8) AND 3)
+ END IF
+
+ IF gs(gTF) >= 120 THEN
+  gs(gTF) = 0
+  gs(gMN) = gs(gMN) + 1
+  IF gs(gMN) >= 60 THEN
+   gs(gMN) = 0
+   gs(gHR) = gs(gHR) + 1
+   IF gs(gHR) = 12 THEN
+    IF gs(gPM) = 0 THEN
+     gs(gPM) = 1
+    ELSE
+     gs(gGO) = 1 : gs(gDIE) = 1 : EXIT SUB
+    END IF
+   ELSEIF gs(gHR) > 12 THEN
+    gs(gHR) = 1
+   END IF
+  END IF
+  CALL draw_hud
+ END IF
+END SUB

@@ -1,0 +1,1 @@
+room=0, x_initial=136, x_after_p=157

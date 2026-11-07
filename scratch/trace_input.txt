@@ -1,0 +1,32 @@
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+--- PRESSING P ---
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+--- PRESSING O ---
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16
+At process_direction: D=0 (bin 00000000), A=0, B=16

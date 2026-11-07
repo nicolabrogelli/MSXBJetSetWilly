@@ -1,0 +1,99 @@
+' WILLY010.SPB - Segment 10: Enemies, Lifts and Collision Detection
+' Updates enemy patrols, elevator mechanics, and checks lethal collisions
+
+SUB enem
+ SHARED en
+ FOR e = 0 TO 7
+  o = e * 10
+  IF en(o + 0) = 1 THEN
+   c = en(o + 1)
+   IF c < 23 OR c > 26 THEN
+    en(o + 8) = (en(o + 8) + 1) AND 3
+   END IF
+   IF en(o + 4) = 1 THEN
+    IF en(o + 7) = 1 THEN
+     y = en(o + 3) - 2
+     IF y <= en(o + 5) THEN y = en(o + 5) : en(o + 7) = 2
+     en(o + 3) = y
+    ELSE
+     y = en(o + 3) + 2
+     IF y >= en(o + 6) THEN y = en(o + 6) : en(o + 7) = 1
+     en(o + 3) = y
+    END IF
+   ELSE
+    IF en(o + 7) = 1 THEN
+     x = en(o + 2) - 2
+     IF x <= en(o + 5) THEN x = en(o + 5) : en(o + 7) = 2
+     en(o + 2) = x
+    ELSE
+     x = en(o + 2) + 2
+     IF x >= en(o + 6) THEN x = en(o + 6) : en(o + 7) = 1
+     en(o + 2) = x
+    END IF
+   END IF
+  END IF
+ NEXT e
+END SUB
+
+SUB lifts
+ SHARED gs
+ IF gs(gLA) > 0 THEN
+  IF gs(gLD) = 1 THEN
+   y = gs(gLY) + 2
+   IF y >= gs(gLMX) THEN y = gs(gLMX) : gs(gLD) = 2
+   gs(gLY) = y
+  ELSE
+   y = gs(gLY) - 2
+   IF y <= gs(gLMN) THEN y = gs(gLMN) : gs(gLD) = 1
+   gs(gLY) = y
+  END IF
+ END IF
+
+ IF gs(gHLA) > 0 THEN
+  IF gs(gHLD) = 1 THEN
+   x = gs(gHLX) + 2
+   IF x >= gs(gHLMX) THEN x = gs(gHLMX) : gs(gHLD) = 2
+   gs(gHLX) = x
+  ELSE
+   x = gs(gHLX) - 2
+   IF x <= gs(gHLMN) THEN x = gs(gHLMN) : gs(gHLD) = 1
+   gs(gHLX) = x
+  END IF
+ END IF
+END SUB
+
+SUB chkhits
+ SHARED gs, pp, en, mp
+ IF gs(gSAF) > 0 THEN gs(gSAF) = gs(gSAF) - 1 : EXIT SUB
+ x = pp(pX) : y = pp(pY)
+ mb = gs(gMB)
+
+ ' 1. Check Willy vs Nasty tiles (tile 3) in map
+ r1 = y \ 8 : r2 = (y + 15) \ 8
+ c1 = (x + 1) \ 8 : c2 = (x + 6) \ 8
+ IF r1 >= 0 AND r2 < 16 AND c1 >= 0 AND c2 < 32 THEN
+  IF PEEK(mb + r1 * 32 + c1) = 3 OR PEEK(mb + r1 * 32 + c2) = 3 OR PEEK(mb + r2 * 32 + c1) = 3 OR PEEK(mb + r2 * 32 + c2) = 3 THEN
+   gs(gDIE) = 1 : EXIT SUB
+  END IF
+ END IF
+
+ ' 2. Check Willy vs Active Enemies
+ FOR e = 0 TO 7
+  o = e * 10
+  IF en(o + 0) = 1 THEN
+   ex = en(o + 2) : ey = en(o + 3)
+   IF x + 6 >= ex AND x <= ex + 14 AND y + 14 >= ey AND y <= ey + 14 THEN
+    gs(gDIE) = 1 : EXIT SUB
+   END IF
+  END IF
+ NEXT e
+
+ ' 3. Check Willy crushed under vertical lift
+ IF gs(gLA) > 0 AND gs(gONL) = 0 AND pp(pGRND) = 1 AND gs(gLD) = 1 THEN
+  IF x + 7 >= gs(gLX) AND x < gs(gLX) + 24 THEN
+   IF gs(gLY) + 8 > y AND gs(gLY) <= y + 8 THEN
+    gs(gDIE) = 1 : EXIT SUB
+   END IF
+  END IF
+ END IF
+END SUB

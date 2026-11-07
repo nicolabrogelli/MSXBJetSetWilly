@@ -1,0 +1,4 @@
+Cartridge slot: 0
+Page 1 slot (0x4000): 0
+Page 2 slot (0x8000): 67
+Page 3 slot (0xC000): 255
