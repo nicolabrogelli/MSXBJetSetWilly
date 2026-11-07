@@ -10,8 +10,11 @@ Module._load = function(request) {
   return origLoad.apply(this, arguments);
 };
 
-const extPath = 'C:/Users/nicol/.vscode/extensions/fpracek.samprbasic-1.4.2/dist/extension.js';
-const toolsDir = 'C:/Users/nicol/.vscode/extensions/fpracek.samprbasic-1.4.2/tools';
+const extensionsDir = path.join(process.env.USERPROFILE || 'C:/Users/nicol', '.vscode', 'extensions');
+const samprDirs = fs.existsSync(extensionsDir) ? fs.readdirSync(extensionsDir).filter(f => f.startsWith('fpracek.samprbasic-')).sort() : [];
+const samprDir = samprDirs.length > 0 ? path.join(extensionsDir, samprDirs[samprDirs.length - 1]) : path.join(extensionsDir, 'fpracek.samprbasic-1.7.2');
+const extPath = path.join(samprDir, 'dist', 'extension.js');
+const toolsDir = path.join(samprDir, 'tools');
 
 let extSrc = fs.readFileSync(extPath, 'utf8');
 extSrc += '\n; module.exports.compile = compile;\n';
@@ -48,7 +51,7 @@ if (res.kind === 'rom' && res.output) {
       0x32, 0x00, 0x68, 0x32, 0x00, 0x78,
       0x32, 0x00, 0x68, 0x32, 0x00, 0x78
     ]);
-    const targetOffset = 12 * 8192 + 0x1000;
+    const targetOffset = buf.length - 64;
     if (buf.length >= targetOffset + sig.length) {
       sig.copy(buf, targetOffset);
       fs.writeFileSync(romPath, buf);

@@ -1,0 +1,4 @@
+Returned from chk_items -> Entering upd_clock
+Returned from upd_clock -> Entering chkhits
+Reached GOTO game_loop
+Entering chk_items

@@ -1,0 +1,7 @@
+=== JET SET WILLY - VRAM SPRITE AND ITEM COLOR VERIFICATION ===
+Willy (Sprite 0): Pos=(200,103), Pat=0, MSX Color=15 (Expected 15 = White)
+Enemy 1 (Fantasma, Sprite 1): Pos=(158,22), Pat=60, MSX Color=3 (Expected 3 = Light Green)
+Enemy 2 (WC, Sprite 2): Pos=(223,103), Pat=76, MSX Color=15 (Expected 15 = White)
+Bathroom Item (Col 23, Row 13): Tile Code = 6
+Bathroom Item Tile 6 PCT Color: Byte=0x71, Ink=7, Paper=1 (Expected Ink=7 Cyan, Paper=1 Black, Byte=0x71/113)
+SUCCESS: Screenshot saved to scratch/bathroom_colors_verified.png

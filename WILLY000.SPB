@@ -1,5 +1,6 @@
 OPTION TARGET ROM_ASCII8
 OPTION LABELS
+OPTION MAP
 ' JET SET WILLY - MSX SamPr Basic Port (ROM_ASCII8 Multi-Segment Cartridge)
 ' Ported from MSX Z80 assembly to SamPr Basic
 ' Target: MSX1 (TMS9918A VDP SCREEN 2, AY-3-8910 PSG)
@@ -12,7 +13,7 @@ CONST gRM = 28, gLIV = 29, gITM = 30, gHR = 31, gMN = 32, gPM = 33, gTF = 34, gS
 CONST gGO = 36, gDIE = 37, gONL = 38, gONHL = 39, gSAF = 40, gLCOL = 41
 CONST pX = 0, pY = 1, pDIR = 2, pGRND = 3, pVY = 4, pJDIR = 5, pJFRM = 6, pANM = 7, pJSY = 8, pCYT = 9
 
-DIM gs(47), pp(15), en(80), mp(512), it(80), msx_ink(7), msx_pap(7), lcol(6)
+DIM gs(47), pp(15), en(80), mp(512), it(80), msx_ink(7), msx_pap(7), lcol(6), ecol(7)
 gs(gMB) = VARPTR(mp(0))
 
 ' Color lookup tables: Spectrum (0..7) to MSX Screen 2
@@ -120,7 +121,7 @@ game_loop:
    c = en(eo + 1)
    IF en(eo + 7) = 2 AND (c < 23 OR c > 26) THEN bpat = bpat + 4
    epat = bpat + en(eo + 8)
-   PUT SPRITE e + 1, (en(eo + 2), en(eo + 3)), 11, epat
+   PUT SPRITE e + 1, (en(eo + 2), en(eo + 3)), ecol(e), epat
   ELSE
    PUT SPRITE e + 1
   END IF

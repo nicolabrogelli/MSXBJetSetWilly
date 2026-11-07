@@ -153,6 +153,7 @@ SUB chk_items
      POKE mb + ir * 32 + ic, 0
      SOUND 0, 50 : SOUND 1, 0 : SOUND 8, 15
      CALL draw_hud
+     EXIT FOR
     END IF
    END IF
   END IF

@@ -37,10 +37,10 @@ SUB show_title
  CALL ptc(7, 3, "THE MSX ADVENTURE", 113)
  CALL ptc(2, 4, "----------------------------", 81)
 
- ' Load Maria (VecchiaSprite) at pattern 8 in SPT and place at (136, 56) with Yellow (10)
+ ' Load Maria (VecchiaSprite) at pattern 8 in SPT and place at (136, 56) with Yellow (11)
  SETBANK 4
  VCOPY DATAWIN + 576, 14336 + 256, 32
- PUT SPRITE 1, (136, 56), 10, 8
+ PUT SPRITE 1, (136, 56), 11, 8
 
  ' Load Willy preview sprite and place at (104, 56) with White (15)
  SETBANK 4
@@ -199,7 +199,7 @@ SUB game_over
 
  ' Smooth Monty Python Foot descent from Y=0 to Y=96
  FOR fy = 0 TO 96 STEP 2
-  PUT SPRITE 2, (120, fy), 15, 17
+  PUT SPRITE 2, (120, fy), 11, 17
   SLEEP 2
  NEXT fy
 

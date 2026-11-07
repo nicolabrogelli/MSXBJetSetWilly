@@ -2,7 +2,7 @@
 ' Reads room 0..58 from segments 1..3, unpacks layout into RAM, writes tiles to VRAM
 
 SUB load_room(id)
- SHARED gs, pp, en, it, mp, msx_ink, msx_pap
+ SHARED gs, pp, en, it, mp, msx_ink, msx_pap, ecol
  ' Segments: 0..19 in seg 1, 20..39 in seg 2, 40..58 in seg 3
  IF id < 20 THEN
   s = 1 : o = id * 294
@@ -67,11 +67,12 @@ SUB load_room(id)
   VFILL 10240 + o, 8, mcol
  NEXT t
 
- ' 6. Tile 6: Item graphic (offset 227)
- VCOPY a + 227, 48, 8
- VCOPY a + 227, 2048 + 48, 8
- VFILL 8192 + 48, 8, 241
- VFILL 10240 + 48, 8, 241
+ ' 6. Copy Item graphic (offset 227) to tiles 6..17 in PGT banks 0 and 1
+ FOR t = 6 TO 17
+  o = t * 8
+  VCOPY a + 227, o, 8
+  VCOPY a + 227, 2048 + o, 8
+ NEXT t
 
  ' 7. Room Exits (offset 235..238)
  gs(gEXL) = PEEK(a + 235)
@@ -146,6 +147,13 @@ SUB load_room(id)
    vpat = 8 + ne * 8
    en(o + 9) = vpat
    ne = ne + 1
+   IF e < 4 THEN
+    c = PEEK(a + 223 + e)
+   ELSE
+    c = PEEK(a + 282 + (e - 4))
+   END IF
+   c = c AND 7
+   IF c = 0 THEN ecol(e) = 15 ELSE ecol(e) = msx_ink(c)
    SETBANK 6
    c = en(o + 1)
    r = DATAWIN + 385 + c * 4
@@ -163,14 +171,23 @@ SUB load_room(id)
   END IF
  NEXT e
 
- ' 12. Mark uncollected items in VRAM Name Table
+ ' 12. Mark uncollected items in VRAM Name Table with room-specific item colors
  SETBANK 6
+ ne = 0
  FOR b = 0 TO 76
   IF it(b) = 0 THEN
    k = DATAWIN + b * 5
    IF PEEK(k) = id THEN
     c = PEEK(k + 1) : r = PEEK(k + 2)
-    VPOKE 6144 + r * 32 + c, 6
+    v = PEEK(k + 3)
+    mi = msx_ink(v AND 7) : mpap = msx_pap((v \ 8) AND 7)
+    mcol = mi * 16 + mpap
+    t = 6 + ne
+    o = t * 8
+    VFILL 8192 + o, 8, mcol
+    VFILL 10240 + o, 8, mcol
+    VPOKE 6144 + r * 32 + c, t
+    ne = ne + 1
    END IF
   END IF
  NEXT b

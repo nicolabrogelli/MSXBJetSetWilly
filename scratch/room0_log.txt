@@ -1,0 +1,15 @@
+=== JET SET WILLY - ROOM 0 (THE OFF LICENCE) VERIFICATION ===
+Enemies: Radar=3 (exp 3), Faccia=8 (exp 8), Palla=7 (exp 7)
+--- 12 ITEMS ON ROW 4 ---
+Col 19: Tile=17 ColorByte=0xD1 Ink=13 Pap= 1
+Col 20: Tile=16 ColorByte=0x31 Ink= 3 Pap= 1
+Col 21: Tile=15 ColorByte=0x71 Ink= 7 Pap= 1
+Col 22: Tile=14 ColorByte=0xB1 Ink=11 Pap= 1
+Col 23: Tile=13 ColorByte=0xD1 Ink=13 Pap= 1
+Col 24: Tile=12 ColorByte=0x31 Ink= 3 Pap= 1
+Col 25: Tile=11 ColorByte=0x71 Ink= 7 Pap= 1
+Col 26: Tile=10 ColorByte=0xB1 Ink=11 Pap= 1
+Col 27: Tile= 9 ColorByte=0xD1 Ink=13 Pap= 1
+Col 28: Tile= 8 ColorByte=0x31 Ink= 3 Pap= 1
+Col 29: Tile= 7 ColorByte=0x71 Ink= 7 Pap= 1
+Col 30: Tile= 6 ColorByte=0xB1 Ink=11 Pap= 1

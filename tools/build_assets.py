@@ -119,7 +119,7 @@ def main():
                 col = int(col_s)
                 row = int(row_s)
                 col_val = eval(col_expr.strip(), {}, color_map)
-                color = col_val & 7
+                color = col_val & 0xFF
                 status = int(status_s)
                 items_data.extend([rid, col, row, color, status])
 
