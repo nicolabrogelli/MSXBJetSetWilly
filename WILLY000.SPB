@@ -5,12 +5,16 @@ OPTION MAP
 ' Ported from MSX Z80 assembly to SamPr Basic
 ' Target: MSX1 (TMS9918A VDP SCREEN 2, AY-3-8910 PSG)
 
+' Configuration flags (settings)
+CONST ENABLE_ROOM_SKIP_KEYS = 1
+
 CONST gMB = 0, gTR = 1, gSPX = 2, gSPY = 3, gEXL = 4, gEXR = 5, gEXU = 6, gEXD = 7
 CONST gCVL = 8, gCVD = 9, gCVC = 10, gCVR = 11, gRPL = 12, gRPD = 13, gRPC = 14, gRPR = 15
 CONST gLA = 16, gLX = 17, gLY = 18, gLD = 19, gLMN = 20, gLMX = 21
 CONST gHLA = 22, gHLX = 23, gHLY = 24, gHLD = 25, gHLMN = 26, gHLMX = 27
 CONST gRM = 28, gLIV = 29, gITM = 30, gHR = 31, gMN = 32, gPM = 33, gTF = 34, gSTY = 35
 CONST gGO = 36, gDIE = 37, gONL = 38, gONHL = 39, gSAF = 40, gLCOL = 41
+CONST gQPR = 42, gAPR = 43
 CONST pX = 0, pY = 1, pDIR = 2, pGRND = 3, pVY = 4, pJDIR = 5, pJFRM = 6, pANM = 7, pJSY = 8, pCYT = 9
 
 DIM gs(47), pp(15), en(80), mp(512), it(80), msx_ink(7), msx_pap(7), lcol(6), ecol(7)
@@ -58,6 +62,8 @@ start_game:
  gs(gSAF) = 0
  gs(gTR) = 0
  gs(gSTY) = 0
+ gs(gQPR) = 0
+ gs(gAPR) = 0
 
  ' Reset player state
  pp(pDIR) = 2
@@ -89,7 +95,9 @@ game_loop:
 
  ' 1. Player movement and vertical physics
  CALL walk
+ IF gs(gRM) <> cur_rm THEN GOTO game_loop
  CALL phys
+ IF gs(gRM) <> cur_rm THEN GOTO game_loop
 
  ' 2. Enemies and lifts
  CALL enem

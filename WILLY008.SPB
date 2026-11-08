@@ -3,6 +3,56 @@
 
 SUB walk
  SHARED gs, pp, mp
+
+ IF ENABLE_ROOM_SKIP_KEYS = 1 THEN
+  ' Debug keys: Q (Next Room, Row 4 Bit 6), A (Prev Room, Row 2 Bit 6)
+  OUT 170, (INP(170) AND 240) OR 4
+  k4 = INP(169)
+  IF (k4 AND 64) = 0 THEN
+   IF gs(gQPR) = 0 THEN
+    gs(gQPR) = 1
+    rm = gs(gRM) + 1
+    IF rm >= 59 THEN rm = 0
+    gs(gRM) = rm
+    gs(gTR) = 0
+    pp(pVY) = 0
+    pp(pJFRM) = 0
+    pp(pCYT) = 0
+    pp(pJDIR) = 0
+    pp(pGRND) = 1
+    gs(gSAF) = 50
+    gs(gONL) = 0
+    gs(gONHL) = 0
+    EXIT SUB
+   END IF
+  ELSE
+   gs(gQPR) = 0
+  END IF
+
+  OUT 170, (INP(170) AND 240) OR 2
+  k2 = INP(169)
+  IF (k2 AND 64) = 0 THEN
+   IF gs(gAPR) = 0 THEN
+    gs(gAPR) = 1
+    rm = gs(gRM) - 1
+    IF rm < 0 THEN rm = 58
+    gs(gRM) = rm
+    gs(gTR) = 0
+    pp(pVY) = 0
+    pp(pJFRM) = 0
+    pp(pCYT) = 0
+    pp(pJDIR) = 0
+    pp(pGRND) = 1
+    gs(gSAF) = 50
+    gs(gONL) = 0
+    gs(gONHL) = 0
+    EXIT SUB
+   END IF
+  ELSE
+   gs(gAPR) = 0
+  END IF
+ END IF
+
  ' Read Keyboard Matrix Row 8 (Bit 4=Left, Bit 7=Right, Bit 0=Space)
  OUT 170, (INP(170) AND 240) OR 8
  k = INP(169)
