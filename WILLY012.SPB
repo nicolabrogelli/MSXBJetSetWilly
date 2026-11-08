@@ -177,6 +177,7 @@ SUB willy_die
   gs(gTR) = 1
   CALL load_room(gs(gRM))
   CALL draw_hud
+  CALL draw_sprites
  END IF
 END SUB
 
@@ -283,6 +284,7 @@ SUB game_over
    gs(gSAF) = 50 : gs(gTR) = 1
    CALL load_room(gs(gRM))
    CALL draw_hud
+   CALL draw_sprites
    EXIT SUB
   END IF
 

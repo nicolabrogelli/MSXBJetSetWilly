@@ -84,6 +84,7 @@ start_game:
  cur_rm = gs(gRM)
  CALL load_room(cur_rm)
  CALL draw_hud
+ CALL draw_sprites
 
 game_loop:
  ' Room change check
@@ -92,6 +93,7 @@ game_loop:
   CALL load_room(cur_rm)
   CALL draw_hud
   CALL ramp_trans
+  CALL draw_sprites
  END IF
 
  ' 1. Player movement and vertical physics
@@ -118,35 +120,7 @@ game_loop:
  END IF
 
  ' 6. Hardware Sprites update
- ' Sprite 0: Willy (16x16)
- IF pp(pDIR) = 1 THEN wpat = 4 + pp(pANM) ELSE wpat = pp(pANM)
- PUT SPRITE 0, (pp(pX), pp(pY)), 15, wpat
-
- ' Sprites 1..8: Active Enemies
- FOR e = 0 TO 7
-  eo = e * 10
-  IF en(eo + 0) = 1 THEN
-   bpat = en(eo + 9)
-   c = en(eo + 1)
-   IF en(eo + 7) = 2 AND (c < 23 OR c > 26) THEN bpat = bpat + 4
-   epat = bpat + en(eo + 8)
-   PUT SPRITE e + 1, (en(eo + 2), en(eo + 3)), ecol(e), epat
-  ELSE
-   PUT SPRITE e + 1
-  END IF
- NEXT e
-
- ' Lift sprites (3 tiles = 24 px wide: Sprite 9 = 16 px, Sprite 10 = 8 px)
- IF gs(gLA) > 0 THEN
-  PUT SPRITE 9, (gs(gLX), gs(gLY)), gs(gLCOL), 56
-  PUT SPRITE 10, (gs(gLX) + 16, gs(gLY)), gs(gLCOL), 57
- ELSEIF gs(gHLA) > 0 THEN
-  PUT SPRITE 9, (gs(gHLX), gs(gHLY)), gs(gLCOL), 56
-  PUT SPRITE 10, (gs(gHLX) + 16, gs(gHLY)), gs(gLCOL), 57
- ELSE
-  PUT SPRITE 9
-  PUT SPRITE 10
- END IF
+ CALL draw_sprites
 
  ' 50Hz frame sync
  SLEEP 1
