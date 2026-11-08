@@ -798,9 +798,6 @@ TriggerGameOver:
     ; Nome stanza corrente a riga 16
     call VDP_PrintRoomName
 
-    ; Riga di stato a riga 18
-    call Gfx_DrawStatusLineFull
-
     ; Discesa del Piede (da Y=0 a Y=96 con passo 2 pixel)
     ld   b, 0
 .foot_loop:

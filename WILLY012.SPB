@@ -182,18 +182,49 @@ END SUB
 
 SUB game_over
  SHARED gs, pp
- ' Hide all game sprites
+ ' Stop sound and set border to black
+ SOUND 7, 191 : SOUND 8, 0 : SOUND 9, 0 : SOUND 10, 0
+ COLOR 15, 1, 1
+
+ ' Hide all hardware sprites cleanly
+ VFILL 6912, 128, 208
  FOR i = 0 TO 31 : PUT SPRITE i : NEXT i
 
- ' Clear Name Table to spaces (black screen)
- VFILL 6144, 768, 32
+ ' Clear all 3 banks PGT (0..6143) and PCT (8192..14335) to black
+ VFILL 0, 6144, 0
+ VFILL 8192, 6144, 17
+
+ ' Set linear PNT table (0..255 for each bank of 8 rows)
+ FOR b = 0 TO 2
+  FOR i = 0 TO 255
+   VPOKE 6144 + b * 256 + i, i
+  NEXT i
+ NEXT b
+
+ ' Print room name at row 16 (PGT 4096, PCT 12288, Yellow on Black = 161)
+ id = gs(gRM)
+ IF id < 20 THEN
+  s = 1 : o = id * 294
+ ELSEIF id < 40 THEN
+  s = 2 : o = (id - 20) * 294
+ ELSE
+  s = 3 : o = (id - 40) * 294
+ END IF
+ SETBANK s
+ rptr = DATAWIN + o + 128
+ fnt = PEEK(4) + PEEK(5) * 256
+ FOR c = 0 TO 31
+  ch = PEEK(rptr + c)
+  VCOPY fnt + ch * 8, 4096 + c * 8, 8
+ NEXT c
+ VFILL 12288, 256, 161
 
  ' Load Red Barrel (pat 16) and Giant Foot (pat 17) into VRAM SPT
  SETBANK 4
  VCOPY DATAWIN + 512, 14336 + 16 * 32, 64
 
- ' Place Red Barrel at X=120, Y=96 (Medium Red = 8)
- PUT SPRITE 1, (120, 96), 8, 16
+ ' Place Red Barrel at X=120, Y=112 (Medium Red = 8)
+ PUT SPRITE 1, (120, 112), 8, 16
  ' Place Willy at X=120, Y=96 (White = 15)
  PUT SPRITE 0, (120, 96), 15, 0
 
@@ -210,21 +241,56 @@ SUB game_over
  SLEEP 35
  SOUND 7, 191 : SOUND 8, 0
 
- CALL pt(9, 15, "G A M E   O V E R")
- CALL pt(5, 19, "PRESS ENTER TO PLAY AGAIN")
+ ' Print Game Over and Continue prompt above the foot
+ CALL ptc(11, 5, "GAME OVER", 97)
+ CALL ptc(7, 8, " CONTINUE? (Y/N) ", 177)
 
- ' Wait for ENTER, SPACE or Fire to restart
+ ' Wait for all keys / triggers to be released before accepting choice
  DO
-  OUT 170, (INP(170) AND 240) OR 7
-  k7 = INP(169)
-  is_ent = (k7 AND 128) = 0
-  OUT 170, (INP(170) AND 240) OR 8
-  k8 = INP(169)
-  is_spc = (k8 AND 1) = 0
+  OUT 170, (INP(170) AND 240) OR 7 : k7 = INP(169)
+  OUT 170, (INP(170) AND 240) OR 8 : k8 = INP(169)
+  OUT 170, (INP(170) AND 240) OR 5 : k5 = INP(169)
+  OUT 170, (INP(170) AND 240) OR 4 : k4 = INP(169)
   f = STRIG(0) OR STRIG(1)
-  IF is_ent OR is_spc OR f THEN EXIT DO
+  IF (k7 AND 132) = 132 AND (k8 AND 1) = 1 AND (k5 AND 64) = 64 AND (k4 AND 8) = 8 AND f = 0 THEN EXIT DO
   SLEEP 1
  LOOP
 
- gs(gGO) = 2
+ ' Interactive choice loop
+ DO
+  OUT 170, (INP(170) AND 240) OR 5 : k5 = INP(169)
+  is_y = (k5 AND 64) = 0
+
+  OUT 170, (INP(170) AND 240) OR 4 : k4 = INP(169)
+  is_n = (k4 AND 8) = 0
+
+  OUT 170, (INP(170) AND 240) OR 7 : k7 = INP(169)
+  is_ent = (k7 AND 128) = 0
+  is_esc = (k7 AND 4) = 0
+
+  OUT 170, (INP(170) AND 240) OR 8 : k8 = INP(169)
+  is_spc = (k8 AND 1) = 0
+
+  f = STRIG(0) OR STRIG(1)
+
+  IF is_y THEN
+   ' Continue game from current room
+   gs(gLIV) = 7 : gs(gGO) = 0 : gs(gDIE) = 0
+   pp(pX) = gs(gSPX) : pp(pY) = gs(gSPY)
+   pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : pp(pJFRM) = 0 : pp(pCYT) = 0
+   pp(pANM) = 0
+   gs(gONL) = 0 : gs(gONHL) = 0
+   gs(gSAF) = 50 : gs(gTR) = 1
+   CALL load_room(gs(gRM))
+   CALL draw_hud
+   EXIT SUB
+  END IF
+
+  IF is_n OR is_ent OR is_spc OR is_esc OR f THEN
+   gs(gGO) = 2
+   EXIT SUB
+  END IF
+
+  SLEEP 1
+ LOOP
 END SUB

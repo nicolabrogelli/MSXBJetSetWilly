@@ -97,3 +97,48 @@ SUB chkhits
   END IF
  END IF
 END SUB
+
+SUB ramp_trans
+ SHARED gs, pp
+ x = pp(pX) : y = pp(pY)
+ IF (y <= 4 OR y >= 96) AND gs(gRPL) > 0 THEN
+  rpl = gs(gRPL) : rpc = gs(gRPC) : rpr = gs(gRPR) : rpd = gs(gRPD)
+  base_y = rpr * 8 - 16
+  plat_y = (rpr - rpl + 1) * 8 - 16
+  IF rpd = 1 THEN
+   xl = rpc * 8 : xr = xl + rpl * 8
+   IF x < xl AND xl - x <= 16 THEN x = xl
+   IF x > xr AND x - xr <= 16 THEN x = xr - 1
+   IF x >= xl AND x < xr THEN
+    ry = base_y - (x - xl)
+    IF ABS(y - ry) <= 16 THEN
+     WHILE ry <= 4 AND x >= xl
+      x = x - 4 : ry = base_y - (x - xl)
+     WEND
+     WHILE ry >= 104 AND x < xr
+      x = x + 4 : ry = base_y - (x - xl)
+     WEND
+     IF ry < plat_y THEN ry = plat_y
+     pp(pX) = x : pp(pY) = ry : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : pp(pJSY) = 0
+    END IF
+   END IF
+  ELSE
+   xs = rpc * 8 : xl = (rpc - rpl + 1) * 8 : xr = xs + 8
+   IF x < xl AND xl - x <= 16 THEN x = xl
+   IF x > xr AND x - xr <= 16 THEN x = xr - 1
+   IF x >= xl AND x < xr THEN
+    ry = base_y - (xs - x)
+    IF ABS(y - ry) <= 16 THEN
+     WHILE ry <= 4 AND x < xr
+      x = x + 4 : ry = base_y - (xs - x)
+     WEND
+     WHILE ry >= 104 AND x >= xl
+      x = x - 4 : ry = base_y - (xs - x)
+     WEND
+     IF ry < plat_y THEN ry = plat_y
+     pp(pX) = x : pp(pY) = ry : pp(pGRND) = 1 : pp(pVY) = 0 : pp(pJDIR) = 0 : pp(pJSY) = 0
+    END IF
+   END IF
+  END IF
+ END IF
+END SUB

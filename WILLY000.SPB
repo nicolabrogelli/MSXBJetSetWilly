@@ -91,6 +91,7 @@ game_loop:
   cur_rm = gs(gRM)
   CALL load_room(cur_rm)
   CALL draw_hud
+  CALL ramp_trans
  END IF
 
  ' 1. Player movement and vertical physics
