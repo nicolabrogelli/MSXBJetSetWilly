@@ -1,3 +1,0 @@
-=== JET SET WILLY - ROOM 53 (WEST BEDROOM) VERIFICATION ===
-Enemy 1 (Lametta): Pos=(88,35) MSX Color=7 (Expected 7 = Cyan)
-Enemy 2 (Palazzo): Pos=(112,27) MSX Color=8 (Expected 8 = Medium Red)

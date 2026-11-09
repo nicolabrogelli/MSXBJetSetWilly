@@ -1,5 +1,0 @@
-Enter pressed and room loaded
-Willy: X=200, Y=104, Items=77
-Teleported Willy to 184, 104
-After 0.5s: Willy=(184,104), Items=76, it(45)=1, PC=0x6EF3, SP=0xF382
-After 1.0s: PC=0x4B3D

@@ -1,2 +1,0 @@
-CALL WALK: X=192, itm=77
-HIT LINE 65 (pp(pX)=nx): cur_X=192

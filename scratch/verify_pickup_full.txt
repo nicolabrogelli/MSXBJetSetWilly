@@ -1,3 +1,0 @@
-Room 32 loaded.
-After walk left: Willy X=72, Items remaining=76, Item45=1
-After jump right: Willy X=232, Y=104

@@ -1,7 +1,0 @@
-  GOTO game_loop
-=== FRAME 1 ===
-  CALL walk
-  CALL phys
-  CALL enem
-  CALL lifts
-  CALL chk_items

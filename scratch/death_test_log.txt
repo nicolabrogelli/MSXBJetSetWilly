@@ -1,1 +1,0 @@
-REACHED ROOM: current_room=22, bank=3, room_ptr=0x9894

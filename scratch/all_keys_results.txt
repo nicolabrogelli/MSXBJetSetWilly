@@ -1,5 +1,0 @@
-START: x=200, y=104
-AFTER O (Left): x=176 (delta -24)
-AFTER P (Right): x=230 (delta 54)
-AFTER SPACE (Jump): y=84 (delta -20)
-STATUS: SUCCESS
